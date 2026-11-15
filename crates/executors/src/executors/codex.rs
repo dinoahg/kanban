@@ -448,7 +448,7 @@ impl Codex {
         // `--prefer-offline`: with a pinned version, npm's cache key is the
         // exact tarball, so once it's local there's nothing the registry can
         // tell us. Skips the per-spawn metadata revalidation HEAD request.
-        "npx --prefer-offline -y @openai/codex@0.129.0"
+        "npx --prefer-offline -y @openai/codex@0.132.0"
     }
 
     fn build_command_builder(&self) -> Result<CommandBuilder, CommandBuildError> {
@@ -766,7 +766,26 @@ impl Codex {
 
 #[cfg(test)]
 mod tests {
-    use super::resolve_model;
+    use super::{Codex, resolve_model};
+
+    #[test]
+    fn npm_pin_matches_protocol_crate_tags() {
+        let npm_version = Codex::base_command()
+            .rsplit_once('@')
+            .map(|(_, version)| version)
+            .expect("base command pins an npm version");
+        let manifest = include_str!("../../Cargo.toml");
+        for package in ["codex-protocol", "codex-app-server-protocol"] {
+            let line = manifest
+                .lines()
+                .find(|line| line.starts_with(&format!("{package} = ")))
+                .unwrap_or_else(|| panic!("{package} is missing from Cargo.toml"));
+            assert!(
+                line.contains(&format!("tag = \"rust-v{npm_version}\"")),
+                "{package} must use tag rust-v{npm_version} to match the npm pin: {line}"
+            );
+        }
+    }
 
     #[test]
     fn resolve_model_detects_fast_suffix() {
