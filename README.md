@@ -181,6 +181,7 @@ pnpm run build
 | `MCP_HOST` | Runtime | `HOST` | MCP server connection host |
 | `MCP_PORT` | Runtime | `BACKEND_PORT` | MCP server connection port |
 | `VK_ALLOWED_ORIGINS` | Runtime | unset | Comma-separated list of origins permitted to call the backend (set when running behind a reverse proxy on a custom domain) |
+| `VK_ALLOWED_HOSTS` | Runtime | unset | Comma-separated hostnames you open Vibe Kanban through, besides `localhost`, `*.localhost` and IP addresses (e.g. `mybox.lan,vk.example.com`). Requests with any other `Host` header get 403 |
 | `VK_NO_BROWSER` | Runtime | unset | Skip auto-opening the browser on server start (handy for daemon-driven restarts) |
 | `DISABLE_WORKTREE_CLEANUP` | Runtime | unset | Disable git worktree cleanup (debugging only) |
 
@@ -198,6 +199,25 @@ VK_ALLOWED_ORIGINS=https://vk.example.com,https://vk-staging.example.com
 
 Without this, the backend rejects requests with a 403 because the
 browser's `Origin` header won't match the bound host.
+
+### Opening Vibe Kanban by hostname
+
+To protect against [DNS rebinding](https://en.wikipedia.org/wiki/DNS_rebinding),
+the server only answers requests whose `Host` header is `localhost`, a
+`*.localhost` name, an IP address, or a hostname you allowed. Hostnames in
+`VK_ALLOWED_ORIGINS` and a hostname set as `HOST` are allowed automatically.
+
+If you open Vibe Kanban through any other hostname (for example a LAN name
+like `mybox.lan`, a Tailscale name, or a Cloudflare Tunnel or ngrok URL), add
+it to `VK_ALLOWED_HOSTS`. Otherwise every request gets 403 with a message that
+names this variable.
+
+```bash
+VK_ALLOWED_HOSTS=mybox.lan,vk.example.com
+```
+
+Ports are ignored. Opening Vibe Kanban by IP address (for example
+`http://192.168.1.20:8080` with `HOST=0.0.0.0`) needs no configuration.
 
 ## Documentation
 
