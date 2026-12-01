@@ -8,6 +8,7 @@ import {
   ToolStatus,
   ToolResult,
   TodoItem,
+  type JsonValue,
   type RepoWithTargetBranch,
 } from 'shared/types';
 import type { WorkspaceWithSession } from '@/shared/types/attempt';
@@ -25,6 +26,7 @@ import { useMessageEditContext } from '../model/contexts/MessageEditContext';
 import type { UseResetProcessResult } from '../model/hooks/useResetProcess';
 import { useChangesViewActions } from '@/shared/hooks/useChangesView';
 import { useLogsPanelActions } from '@/shared/hooks/useLogsPanel';
+import { prepareSubagentResultForDisplay } from '@/shared/lib/toolOutputDisplay';
 import { cn } from '@/shared/lib/utils';
 import {
   ScriptFixerDialog,
@@ -116,29 +118,17 @@ function getToolSummary(
   }
 }
 
-/**
- * Extract the actual tool output from action_type.result
- * The output location depends on the action type:
- * - command_run: result.output
- * - tool: result.value (JSON stringified if object)
- * - others: fall back to entry.content
- */
-function getToolOutput(
+function getToolPanelValue(
   entryType: Extract<NormalizedEntry['entry_type'], { type: 'tool_use' }>,
   entryContent: string
-): string {
+): JsonValue {
   const { action_type } = entryType;
 
   switch (action_type.action) {
     case 'command_run':
       return action_type.result?.output ?? entryContent;
     case 'tool':
-      if (action_type.result?.value != null) {
-        return typeof action_type.result.value === 'string'
-          ? action_type.result.value
-          : JSON.stringify(action_type.result.value, null, 2);
-      }
-      return entryContent;
+      return action_type.result?.value ?? entryContent;
     default:
       return entryContent;
   }
@@ -222,6 +212,7 @@ function renderToolUseEntry(
   if (action_type.action === 'task_create') {
     return (
       <SubagentEntry
+        toolName={entryType.tool_name}
         description={action_type.description}
         subagentType={action_type.subagent_type}
         result={action_type.result}
@@ -288,7 +279,7 @@ function renderToolUseEntry(
       summary={getToolSummary(entryType, t)}
       expansionKey={expansionKey}
       status={status}
-      content={getToolOutput(entryType, entry.content)}
+      panelValue={getToolPanelValue(entryType, entry.content)}
       toolName={entryType.tool_name}
       command={getToolCommand(entryType)}
       actionType={action_type.action}
@@ -905,7 +896,7 @@ function ToolSummaryEntry({
   summary,
   expansionKey,
   status,
-  content,
+  panelValue,
   toolName,
   command,
   actionType,
@@ -913,7 +904,7 @@ function ToolSummaryEntry({
   summary: string;
   expansionKey: string;
   status: ToolStatus;
-  content: string;
+  panelValue: JsonValue;
   toolName: string;
   command: string | undefined;
   actionType: string;
@@ -934,11 +925,12 @@ function ToolSummaryEntry({
   }, [summary, expanded]);
 
   // Any tool with output can open the logs panel
-  const hasOutput = content && content.trim().length > 0;
+  const hasOutput =
+    typeof panelValue !== 'string' || panelValue.trim().length > 0;
 
   const handleViewContent = useCallback(() => {
-    viewToolContentInPanel(toolName, content, command);
-  }, [viewToolContentInPanel, toolName, content, command]);
+    viewToolContentInPanel(toolName, panelValue, command);
+  }, [viewToolContentInPanel, toolName, panelValue, command]);
 
   return (
     <ChatToolSummary
@@ -977,6 +969,7 @@ function TodoManagementEntry({
  * Subagent/Task entry with expandable output
  */
 function SubagentEntry({
+  toolName,
   description,
   subagentType,
   result,
@@ -985,6 +978,7 @@ function SubagentEntry({
   workspaceId,
   sessionId,
 }: {
+  toolName: string;
   description: string;
   subagentType: string | null | undefined;
   result: ToolResult | null | undefined;
@@ -993,8 +987,16 @@ function SubagentEntry({
   workspaceId: string | undefined;
   sessionId: string | undefined;
 }) {
-  // Only auto-expand if there's a result to show
-  const hasResult = Boolean(result?.value);
+  const resultPreview = useMemo(
+    () => prepareSubagentResultForDisplay(result?.value),
+    [result?.value]
+  );
+  const { viewToolContentInPanel } = useLogsPanelActions();
+  const handleViewFullOutput = useCallback(() => {
+    if (result) {
+      viewToolContentInPanel(toolName, result.value);
+    }
+  }, [viewToolContentInPanel, toolName, result]);
   const [expanded, toggle] = usePersistedExpanded(
     `subagent:${expansionKey}`,
     false
@@ -1004,9 +1006,13 @@ function SubagentEntry({
     <ChatSubagentEntry
       description={description}
       subagentType={subagentType}
-      result={result}
+      resultContent={resultPreview?.content}
+      resultNotice={resultPreview?.notice}
       expanded={expanded}
-      onToggle={hasResult ? toggle : undefined}
+      onToggle={resultPreview ? toggle : undefined}
+      onViewFullOutput={
+        resultPreview?.canViewFullOutput ? handleViewFullOutput : undefined
+      }
       status={status}
       workspaceId={workspaceId}
       renderMarkdown={({ content, workspaceId }) => (
