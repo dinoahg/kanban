@@ -26,7 +26,10 @@ import { useMessageEditContext } from '../model/contexts/MessageEditContext';
 import type { UseResetProcessResult } from '../model/hooks/useResetProcess';
 import { useChangesViewActions } from '@/shared/hooks/useChangesView';
 import { useLogsPanelActions } from '@/shared/hooks/useLogsPanel';
-import { prepareSubagentResultForDisplay } from '@/shared/lib/toolOutputDisplay';
+import {
+  formatToolOutputNotice,
+  prepareSubagentResultForDisplay,
+} from '@/shared/lib/toolOutputDisplay';
 import { cn } from '@/shared/lib/utils';
 import {
   ScriptFixerDialog,
@@ -987,10 +990,14 @@ function SubagentEntry({
   workspaceId: string | undefined;
   sessionId: string | undefined;
 }) {
+  const { t } = useTranslation('common');
   const resultPreview = useMemo(
     () => prepareSubagentResultForDisplay(result?.value),
     [result?.value]
   );
+  const resultNotice = resultPreview?.notice
+    ? formatToolOutputNotice(resultPreview.notice, t)
+    : undefined;
   const { viewToolContentInPanel } = useLogsPanelActions();
   const handleViewFullOutput = useCallback(() => {
     if (result) {
@@ -1007,7 +1014,7 @@ function SubagentEntry({
       description={description}
       subagentType={subagentType}
       resultContent={resultPreview?.content}
-      resultNotice={resultPreview?.notice}
+      resultNotice={resultNotice}
       expanded={expanded}
       onToggle={resultPreview ? toggle : undefined}
       onViewFullOutput={
