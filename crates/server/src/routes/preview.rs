@@ -11,7 +11,7 @@ use axum::{
 use deployment::Deployment;
 use ws_bridge::{bridge_axum_ws, connect_upstream_ws};
 
-use crate::DeploymentImpl;
+use crate::{DeploymentImpl, middleware::origin::preview_frame_ancestors};
 
 pub(super) fn api_router() -> Router<DeploymentImpl> {
     Router::new()
@@ -25,12 +25,39 @@ pub fn subdomain_router(deployment: DeploymentImpl) -> Router {
         .with_state(deployment)
 }
 
+/// Refuses preview targets that are Vibe Kanban's own server or preview proxy.
+#[allow(clippy::result_large_err)]
+fn check_preview_target(deployment: &DeploymentImpl, target_port: u16) -> Result<(), Response> {
+    let client_info = deployment.client_info();
+    let backend_port = client_info.get_server_addr().map(|addr| addr.port());
+    let proxy_port = client_info.get_preview_proxy_port();
+    let (Some(backend_port), Some(proxy_port)) = (backend_port, proxy_port) else {
+        return Err((
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Local server address is not available",
+        )
+            .into_response());
+    };
+
+    if preview_proxy::is_reserved_preview_port(target_port, backend_port, proxy_port) {
+        return Err((
+            StatusCode::FORBIDDEN,
+            "Previewing Vibe Kanban's own ports is not allowed",
+        )
+            .into_response());
+    }
+    Ok(())
+}
+
 async fn proxy_preview_request_no_tail(
     State(deployment): State<DeploymentImpl>,
     Path(target_port): Path<u16>,
     ws_upgrade: Result<WebSocketUpgrade, WebSocketUpgradeRejection>,
     request: Request,
 ) -> Response {
+    if let Err(response) = check_preview_target(&deployment, target_port) {
+        return response;
+    }
     match ws_upgrade {
         Ok(ws) => forward_preview_ws(ws, target_port, String::new(), request).await,
         Err(rejection) => {
@@ -52,6 +79,9 @@ async fn proxy_preview_request(
     ws_upgrade: Result<WebSocketUpgrade, WebSocketUpgradeRejection>,
     request: Request,
 ) -> Response {
+    if let Err(response) = check_preview_target(&deployment, target_port) {
+        return response;
+    }
     match ws_upgrade {
         Ok(ws) => forward_preview_ws(ws, target_port, tail, request).await,
         Err(rejection) => {
@@ -132,10 +162,12 @@ async fn subdomain_proxy_request(
             .into_response();
     };
 
+    let frame_ancestors = preview_frame_ancestors(server_addr.port());
     preview_proxy::proxy_subdomain_request(
         deployment.preview_proxy(),
         server_addr,
         proxy_port,
+        &frame_ancestors,
         request,
     )
     .await
