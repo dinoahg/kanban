@@ -197,15 +197,25 @@ describe('resolveLocalMutationRoute', () => {
     ).toEqual({ path: '/api/remote/issue-relationships' });
   });
 
+  it('maps the post-cutover mutations (projects, comments, PR issues, ...) to /api/remote/* paths', () => {
+    const cases: Array<[string, string]> = [
+      ['/v1/projects', '/api/remote/projects'],
+      ['/v1/project_statuses', '/api/remote/project-statuses'],
+      ['/v1/tags', '/api/remote/tags'],
+      ['/v1/issue_followers', '/api/remote/issue-followers'],
+      ['/v1/issue_comments', '/api/remote/issue-comments'],
+      ['/v1/issue_comment_reactions', '/api/remote/issue-comment-reactions'],
+      ['/v1/notifications', '/api/remote/notifications'],
+      ['/v1/pull_request_issues', '/api/remote/pull-request-issues'],
+    ];
+    for (const [url, path] of cases) {
+      expect(resolveLocalMutationRoute(defineMutation(url))).toEqual({ path });
+    }
+  });
+
   it('returns null for mutations without a local counterpart', () => {
     expect(
-      resolveLocalMutationRoute(defineMutation('/v1/projects'))
-    ).toBeNull();
-    expect(
-      resolveLocalMutationRoute(defineMutation('/v1/issue_comments'))
-    ).toBeNull();
-    expect(
-      resolveLocalMutationRoute(defineMutation('/v1/pull_request_issues'))
+      resolveLocalMutationRoute(defineMutation('/v1/unknown_resource'))
     ).toBeNull();
   });
 });
