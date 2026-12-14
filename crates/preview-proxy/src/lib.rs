@@ -24,7 +24,6 @@ use crate::proxy_common::{
     should_forward_request_header,
 };
 
-pub mod api;
 mod proxy_common;
 
 #[derive(Clone)]

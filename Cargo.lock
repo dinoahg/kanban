@@ -6191,7 +6191,6 @@ dependencies = [
  "thiserror 2.0.18",
  "tokio",
  "tracing",
- "utils",
  "uuid",
  "ws-bridge",
 ]
@@ -7904,7 +7903,6 @@ dependencies = [
  "uuid",
  "workspace-manager",
  "worktree-manager",
- "ws-bridge",
 ]
 
 [[package]]

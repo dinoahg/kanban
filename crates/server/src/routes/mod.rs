@@ -45,7 +45,6 @@ pub fn router(deployment: DeploymentImpl) -> IntoMakeService<Router> {
         .merge(approvals::router())
         .merge(scratch::router(&deployment))
         .merge(search::router(&deployment))
-        .merge(preview::api_router())
         .merge(releases::router())
         .merge(tools::router())
         .merge(sessions::router(&deployment))

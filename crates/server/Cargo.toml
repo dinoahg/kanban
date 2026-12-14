@@ -19,7 +19,6 @@ db = { path = "../db" }
 services = { path = "../services" }
 worktree-manager = { path = "../worktree-manager" }
 workspace-manager = { path = "../workspace-manager" }
-ws-bridge = { path = "../ws-bridge" }
 preview-proxy = { path = "../preview-proxy" }
 trusted-key-auth = { path = "../trusted-key-auth" }
 tokio = { workspace = true }
