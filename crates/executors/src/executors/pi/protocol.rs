@@ -13,7 +13,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use workspace_utils::approvals::QuestionStatus;
 
-use crate::{executors::ExecutorError, logs::AskUserQuestionItem};
+use crate::{
+    executors::{ExecutorError, codex::client::LogWriter},
+    logs::AskUserQuestionItem,
+};
+
+/// Tool name under which extension dialogs appear as questions in the chat.
+pub const QUESTION_TOOL_NAME: &str = "AskUserQuestion";
 
 /// One record read from Pi's stdout.
 ///
@@ -188,6 +194,9 @@ pub struct PromptResult {
 pub struct PiSessionState {
     #[serde(default)]
     pub session_id: Option<String>,
+    /// Whether an agent run is in progress right now.
+    #[serde(default)]
+    pub is_streaming: bool,
     #[serde(default)]
     pub model: Option<PiActiveModel>,
 }
@@ -426,6 +435,8 @@ pub enum ExtensionUiMethod {
     Editor {
         title: String,
         #[serde(default)]
+        prefill: Option<String>,
+        #[serde(default)]
         timeout: Option<u64>,
     },
     #[serde(rename = "notify")]
@@ -434,10 +445,27 @@ pub enum ExtensionUiMethod {
         #[serde(default, rename = "notifyType")]
         notify_type: Option<NotifyType>,
     },
-    /// `setStatus`, `setWidget`, `setTitle`, `set_editor_text` and unknown methods.
+    /// Methods that never wait for an answer and have no kanban counterpart.
+    #[serde(
+        rename = "setStatus",
+        alias = "setWidget",
+        alias = "setTitle",
+        alias = "set_editor_text"
+    )]
+    FireAndForget,
+    /// A method this executor does not know; Pi may be waiting for an answer, so it is cancelled.
     #[serde(other)]
-    Ignored,
+    Unsupported,
 }
+
+/// Methods of `extension_ui_request` that Pi never waits on.
+const FIRE_AND_FORGET_METHODS: [&str; 5] = [
+    "notify",
+    "setStatus",
+    "setWidget",
+    "setTitle",
+    "set_editor_text",
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -487,6 +515,26 @@ pub struct ExtensionUiResponse {
 }
 
 impl ExtensionUiResponse {
+    /// Cancellation for a dialog request that could not be parsed, so Pi does not wait forever.
+    ///
+    /// `None` when the line is not an `extension_ui_request` with an `id`, or needs no answer.
+    ///
+    /// ```ignore
+    /// let line = r#"{"type":"extension_ui_request","id":"7","method":"select"}"#;
+    /// assert_eq!(ExtensionUiResponse::for_unparseable_request(line), Some(ExtensionUiResponse::cancelled("7")));
+    /// ```
+    pub fn for_unparseable_request(raw_line: &str) -> Option<Self> {
+        let record: Value = serde_json::from_str(raw_line).ok()?;
+        if record.get("type")?.as_str()? != "extension_ui_request" {
+            return None;
+        }
+        let method = record.get("method").and_then(Value::as_str);
+        if method.is_some_and(|method| FIRE_AND_FORGET_METHODS.contains(&method)) {
+            return None;
+        }
+        Some(Self::cancelled(record.get("id")?.as_str()?))
+    }
+
     pub fn value(id: &str, value: impl Into<String>) -> Self {
         Self {
             id: id.to_string(),
@@ -545,6 +593,10 @@ pub enum KanbanLogEvent {
         request_id: String,
         status: QuestionStatus,
     },
+    /// The question for an extension dialog was withdrawn because the run was stopped.
+    KanbanQuestionCancelled { request_id: String },
+    /// Something the user should know that is neither an error nor Pi output.
+    KanbanNotice { message: String },
     /// The executor itself failed (not Pi).
     KanbanError { message: String },
 }
@@ -560,6 +612,22 @@ pub enum PiLogLine {
 impl KanbanLogEvent {
     pub fn to_log_line(&self) -> Result<String, ExecutorError> {
         serde_json::to_string(self).map_err(ExecutorError::Json)
+    }
+
+    /// Append this event to the log stream; failures are only traced because logging must not fail a run.
+    ///
+    /// ```ignore
+    /// KanbanLogEvent::KanbanError { message: "boom".into() }.write(&log_writer).await;
+    /// ```
+    pub async fn write(&self, log_writer: &LogWriter) {
+        match self.to_log_line() {
+            Ok(line) => {
+                if let Err(error) = log_writer.log_raw(&line).await {
+                    tracing::warn!("Failed to write Pi log event: {error}");
+                }
+            }
+            Err(error) => tracing::warn!("Failed to serialize Pi log event: {error}"),
+        }
     }
 }
 

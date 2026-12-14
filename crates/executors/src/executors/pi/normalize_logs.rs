@@ -19,7 +19,7 @@ use super::{
     protocol::{
         AssistantMessage, AssistantMessageEvent, CompactionReason, CompactionResult, ContentBlock,
         ExtensionUiMethod, KanbanLogEvent, NotifyType, PiLogLine, PiMessage, PiOutput,
-        PiSessionState, RpcResponse, StopReason,
+        PiSessionState, QUESTION_TOOL_NAME, RpcResponse, StopReason,
     },
     slash_commands::format_compaction,
     tool_actions::{action_for_tool, apply_final_result, apply_partial_result, entry_content},
@@ -30,8 +30,6 @@ use crate::logs::{
     stderr_processor::normalize_stderr_logs,
     utils::{EntryIndexProvider, patch::ConversationPatch},
 };
-
-const QUESTION_TOOL_NAME: &str = "AskUserQuestion";
 
 /// Normalize stdout (Pi records) and stderr (plain text) of one Pi process.
 pub fn normalize_logs(
@@ -518,8 +516,26 @@ impl PiLogProcessor {
             KanbanLogEvent::KanbanQuestionResolved { request_id, status } => {
                 self.resolve_question(&request_id, &status, patches)
             }
+            KanbanLogEvent::KanbanQuestionCancelled { request_id } => {
+                self.withdraw_question(&request_id, patches)
+            }
+            KanbanLogEvent::KanbanNotice { message } => {
+                patches.push(self.add(system_entry(message)))
+            }
             KanbanLogEvent::KanbanError { message } => patches.push(self.add(error_entry(message))),
         }
+    }
+
+    fn withdraw_question(&mut self, request_id: &str, patches: &mut Vec<Patch>) {
+        let Some(state) = self.questions.remove(request_id) else {
+            return;
+        };
+        patches.push(ConversationPatch::replace(
+            state.entry_index,
+            state.to_entry(ToolStatus::Denied {
+                reason: Some("Run stopped".to_string()),
+            }),
+        ));
     }
 
     fn resolve_question(
@@ -921,6 +937,42 @@ mod tests {
         assert!(
             matches!(&summary.entry_type, NormalizedEntryType::UserAnsweredQuestions { answers } if answers[0].answer == ["Beta"])
         );
+    }
+
+    #[test]
+    fn stopping_the_run_denies_the_pending_question_and_notices_are_system_messages() {
+        let requested = KanbanLogEvent::KanbanQuestionRequested {
+            request_id: "req-1".to_string(),
+            approval_id: "approval-1".to_string(),
+            questions: vec![],
+        };
+        let cancelled = KanbanLogEvent::KanbanQuestionCancelled {
+            request_id: "req-1".to_string(),
+        };
+        let notice = KanbanLogEvent::KanbanNotice {
+            message: "Pi extension asked \"Pick one\"; cancelled it".to_string(),
+        };
+        let mut processor = PiLogProcessor::new("/w".to_string(), EntryIndexProvider::test_new());
+        processor.process_line(&requested.to_log_line().unwrap());
+        let withdrawn = processor
+            .process_line(&cancelled.to_log_line().unwrap())
+            .patches;
+        let (_, entry) = extract_normalized_entry_from_patch(&withdrawn[0]).unwrap();
+        assert!(matches!(
+            entry.entry_type,
+            NormalizedEntryType::ToolUse {
+                status: ToolStatus::Denied { .. },
+                ..
+            }
+        ));
+        let noticed = processor
+            .process_line(&notice.to_log_line().unwrap())
+            .patches;
+        let (_, entry) = extract_normalized_entry_from_patch(&noticed[0]).unwrap();
+        assert!(matches!(
+            entry.entry_type,
+            NormalizedEntryType::SystemMessage
+        ));
     }
 
     #[test]

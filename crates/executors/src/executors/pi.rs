@@ -12,6 +12,8 @@ pub mod protocol;
 pub mod rpc_client;
 pub mod session;
 pub mod slash_commands;
+#[cfg(test)]
+mod test_support;
 mod tool_actions;
 
 use std::{
