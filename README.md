@@ -12,14 +12,46 @@
 
 ## What this fork is
 
-This repository is a fork of `BloopAI/vibe-kanban` taken at the
-pre-sunset cutover. The cutover removed every cloud-dependent feature
-— authentication, organizations, team collaboration, real-time sync,
+Lineage: [BloopAI/vibe-kanban](https://github.com/BloopAI/vibe-kanban)
+(upstream, forked at the pre-sunset cutover, ~v0.1.44) →
+[klaviyo/vibe-kanban-local](https://github.com/klaviyo/vibe-kanban-local)
+→ this repository, `dinoahg/kanban`.
+
+`klaviyo/vibe-kanban-local` removed every cloud-dependent feature —
+authentication, organizations, team collaboration, real-time sync,
 relay tunnel, analytics, error reporting — leaving a self-contained
-single-user kanban that runs entirely against a local SQLite
-database. Everything else (the kanban UI, workspaces, sessions,
-coding-agent integrations, PR creation, MCP server) still works the
-same way it did upstream.
+single-user kanban that runs against a local SQLite database, and
+added the kanban UX features described below. This repo keeps that
+and adds the following (Dec 2026):
+
+- **Upstream security fixes**, cherry-picked with the relay/cloud
+  parts dropped:
+  - Host header check against DNS rebinding
+    (GHSA-6x2m-grfc-8m6f); see the new `VK_ALLOWED_HOSTS` env var
+  - Preview proxy no longer exposes Vibe Kanban's own API
+    (GHSA-r5v8-r4wp-gwfc)
+  - AppleScript injection in macOS notifications
+    (GHSA-x6h4-4gmc-prwv)
+  - Git option injection via remote URLs (GHSA-4w59-4jrc-cmf3)
+  - Skipped as not applicable: the OAuth callback XSS and relay
+    signature fixes (that code isn't in this fork)
+- **Removed** the unused `/api/preview` route and relay-style
+  preview hosts.
+- **Upstream bug fixes**: large tool outputs no longer freeze the
+  UI, UTF-16 tool output is treated as binary, stored sessions load
+  in linear time, IME Enter no longer submits, git errors label
+  stdout/stderr correctly, and Codex is bumped to 0.132.0.
+- **Dev hygiene**: `pnpm run lint`, `format`, `check`,
+  `cargo test --workspace`, `generate-types:check`,
+  `prepare-db:check`, and Vitest all pass on the pinned toolchain
+  (`rust-toolchain.toml`, nightly-2025-12-04, via rustup).
+
+Deliberately not merged from upstream: the ACP agent registry /
+Copilot ACP work, and relay/cloud work.
+
+This repo has no releases of its own. Prebuilt binaries come from
+the `klaviyo/vibe-kanban-local` releases and **don't include these
+fixes** — build from source to get them.
 
 If you want the original cloud-enabled product, use
 [BloopAI/vibe-kanban](https://github.com/BloopAI/vibe-kanban). If
@@ -64,8 +96,8 @@ from source.
 ### From source
 
 ```bash
-git clone git@github.com:kcarwileklaviyo/vibe-kanban-local.git
-cd vibe-kanban-local
+git clone https://github.com/dinoahg/kanban.git
+cd kanban
 pnpm i
 pnpm run build
 cargo build --release --bin server --bin vibe-kanban-mcp
