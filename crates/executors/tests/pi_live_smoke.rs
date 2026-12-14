@@ -95,6 +95,16 @@ fn scratch_repository() -> std::path::PathBuf {
     directory
 }
 
+/// Name of any skill directory below `~/.pi/agent/skills`.
+fn first_global_skill_name() -> Option<String> {
+    let skills_directory = dirs::home_dir()?.join(".pi/agent/skills");
+    std::fs::read_dir(skills_directory)
+        .ok()?
+        .flatten()
+        .find(|entry| entry.path().join("SKILL.md").is_file())
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+}
+
 async fn forward_lines(
     reader: impl tokio::io::AsyncRead + Unpin,
     store: Arc<MsgStore>,
@@ -248,7 +258,17 @@ async fn pi_executor_end_to_end() {
         discovery.contains("skill:demo"),
         "skill not listed:\n{discovery}"
     );
-    assert!(discovery.contains("compact") && discovery.contains("session"));
+    for built_in in ["compact", "session", "name", "export"] {
+        assert!(
+            discovery.contains(&format!(r#""name":"{built_in}""#)),
+            "{built_in} not listed:\n{discovery}"
+        );
+    }
+    let global_skill = first_global_skill_name().expect("a skill in ~/.pi/agent/skills");
+    assert!(
+        discovery.contains(&format!("skill:{global_skill}")),
+        "global skill {global_skill} not listed:\n{discovery}"
+    );
     let skill = follow_up(&pi, &directory, "/skill:demo", &session_id).await;
     assert!(skill.succeeded);
     assert!(
