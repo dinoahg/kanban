@@ -114,7 +114,12 @@ describe('useShape optimistic mutation contract', () => {
   describe('insert', () => {
     it('writes the optimistic row immediately and reconciles to the server-assigned record on success', async () => {
       const created: Row = { id: 'srv-c', title: 'C' };
-      const mutationFn = vi.fn().mockResolvedValue(created);
+      let resolveMutation: (row: Row) => void = () => {};
+      const mutationFn = vi.fn().mockReturnValue(
+        new Promise<Row>((resolve) => {
+          resolveMutation = resolve;
+        })
+      );
 
       const promise = runOptimisticInsert(
         client,
@@ -122,10 +127,14 @@ describe('useShape optimistic mutation contract', () => {
         mutationFn
       );
 
-      // Optimistic write is visible while the mutation is in flight.
+      // The optimistic write happens after `await cancelQueries` (mirroring
+      // the hook's onMutate), so wait for the in-flight mutation to start,
+      // then assert the optimistic row is visible before it resolves.
+      await vi.waitFor(() => expect(mutationFn).toHaveBeenCalledTimes(1));
       const optimistic = client.getQueryData<Row[]>(QUERY_KEY);
       expect(optimistic?.map((r) => r.id)).toContain('tmp-c');
 
+      resolveMutation(created);
       await promise;
 
       const final = client.getQueryData<Row[]>(QUERY_KEY) ?? [];
