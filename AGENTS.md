@@ -107,5 +107,5 @@ flow.
 ## Security & config
 
 - Use `.env` for local overrides; never commit secrets.
-- Key runtime envs: `PORT`, `FRONTEND_PORT`, `BACKEND_PORT`, `HOST`, `VK_ALLOWED_ORIGINS`, `VK_NO_BROWSER` — see `README.md` for full table.
+- Key runtime envs: `PORT`, `FRONTEND_PORT`, `BACKEND_PORT`, `HOST`, `VK_ALLOWED_ORIGINS`, `VK_ALLOWED_HOSTS`, `VK_NO_BROWSER` — see `README.md` for full table.
 - Dev ports and assets are managed by `scripts/setup-dev-environment.js`.
