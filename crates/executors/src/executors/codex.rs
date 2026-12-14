@@ -512,7 +512,7 @@ impl Codex {
 
         let (model, is_fast) = resolve_model(self.model.as_deref());
         let service_tier = if is_fast {
-            Some(Some(ServiceTier::Fast.to_string()))
+            Some(Some(ServiceTier::Fast.request_value().to_string()))
         } else {
             None
         };
@@ -766,6 +766,8 @@ impl Codex {
 
 #[cfg(test)]
 mod tests {
+    use codex_protocol::config_types::ServiceTier;
+
     use super::{Codex, resolve_model};
 
     #[test]
@@ -785,6 +787,19 @@ mod tests {
                 "{package} must use tag rust-v{npm_version} to match the npm pin: {line}"
             );
         }
+    }
+
+    #[test]
+    fn fast_service_tier_uses_request_value_and_reads_both_forms() {
+        assert_eq!(ServiceTier::Fast.request_value(), "priority");
+        assert_eq!(
+            ServiceTier::from_request_value("priority"),
+            Some(ServiceTier::Fast)
+        );
+        assert_eq!(
+            ServiceTier::from_request_value("fast"),
+            Some(ServiceTier::Fast)
+        );
     }
 
     #[test]

@@ -1670,10 +1670,13 @@ pub fn normalize_logs(
                     );
                 }
                 // codex_protocol 0.129.0 dropped the per-token Delta
-                // events for AgentMessage / AgentReasoning. The terminal
-                // (non-delta) variants below still arrive with the final
-                // payload, so we lose incremental streaming but not the
-                // message itself.
+                // events for AgentMessage / AgentReasoning; 0.132.0 maps
+                // them to AgentMessageContentDelta / ReasoningContentDelta,
+                // which are ignored below because the app-server never
+                // sends the legacy `codex/event` notifications this arm
+                // parses (streaming deltas come through the typed
+                // ServerNotification path). The terminal (non-delta)
+                // variants below still carry the final payload.
                 EventMsg::AgentMessage(AgentMessageEvent { message, .. }) => {
                     state.thinking = None;
                     let (entry, index, is_new) = state.assistant_message(message);
@@ -1904,9 +1907,10 @@ pub fn normalize_logs(
                         );
                     }
                 }
-                // codex_protocol 0.129.0 dropped `BackgroundEvent`. We
-                // previously surfaced these as system messages; with the
-                // event gone there's nothing to handle here.
+                // codex_protocol 0.129.0 dropped `BackgroundEvent` and
+                // 0.132.0 does not bring it back. We previously surfaced
+                // these as system messages; with the event gone there's
+                // nothing to handle here.
                 EventMsg::StreamError(StreamErrorEvent {
                     message,
                     codex_error_info,
@@ -2429,7 +2433,9 @@ pub fn normalize_logs(
                 // this no-op pattern: AgentReasoningRawContentDelta,
                 // GetHistoryEntryResponse, McpListToolsResponse,
                 // UndoCompleted, UndoStarted, ListSkillsResponse,
-                // ThreadNameUpdated. They no longer exist on the wire.
+                // ThreadNameUpdated. They are still absent in 0.132.0.
+                // The remaining *ContentDelta variants below are ignored
+                // because the app-server never sends `codex/event`.
                 EventMsg::AgentReasoningRawContent(..)
                 | EventMsg::ThreadGoalUpdated(..)
                 | EventMsg::ThreadRolledBack(..)
