@@ -775,10 +775,11 @@ fn detect_rsc_redirect_in_body(body: &[u8]) -> Option<RscRedirectInfo> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use axum::http::header::{
         CACHE_CONTROL, CONTENT_LENGTH, CONTENT_SECURITY_POLICY, LOCATION, SET_COOKIE,
     };
+
+    use super::*;
 
     #[test]
     fn collect_response_headers_preserves_multiple_set_cookie_values() {
