@@ -1,0 +1,105 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "properties": {
+    "append_prompt": {
+      "title": "Append Prompt",
+      "description": "Extra text appended to the prompt",
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "textarea",
+      "default": null
+    },
+    "model": {
+      "title": "Model",
+      "description": "Model passed to `pi --model` (e.g. amazon-bedrock/us.anthropic.claude-opus-5-5). Leave empty to use Pi's own default.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reasoning": {
+      "title": "Reasoning",
+      "description": "Thinking level passed to `pi --thinking`. Leave empty to use Pi's own default.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "off",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        null
+      ]
+    },
+    "models": {
+      "title": "Models",
+      "description": "Models offered in the model picker. Add any model Pi can use, e.g. one per provider/id.",
+      "type": "array",
+      "items": {
+        "description": "A model the user can pick for Pi, e.g. `{ \"id\": \"amazon-bedrock/us.anthropic.claude-opus-5-5\", \"name\": \"Opus 5.5\" }`.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "title": "Model ID",
+            "description": "Value passed to `pi --model`, e.g. amazon-bedrock/us.anthropic.claude-opus-5-5",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "description": "Name shown in the model picker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "default": []
+    },
+    "approve_project_resources": {
+      "title": "Trust project resources",
+      "description": "Pass --approve so Pi loads project-local extensions, skills and prompts. Turn off to pass --no-approve.",
+      "type": "boolean",
+      "default": true
+    },
+    "base_command_override": {
+      "title": "Base Command Override",
+      "description": "Override the base command with a custom command",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "additional_params": {
+      "title": "Additional Parameters",
+      "description": "Additional parameters to append to the base command",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "env": {
+      "title": "Environment Variables",
+      "description": "Environment variables to set when running the executor",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "description": "Pi executor configuration.\n\n```json\n{\n  \"PI\": {\n    \"model\": \"amazon-bedrock/us.anthropic.claude-opus-5-5\",\n    \"reasoning\": \"high\",\n    \"models\": [{ \"id\": \"amazon-bedrock/us.anthropic.claude-opus-5-5\", \"name\": \"Opus 5.5\" }]\n  }\n}\n```",
+  "type": "object"
+}

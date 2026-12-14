@@ -63,6 +63,27 @@
           "autonomy": "skip-permissions-unsafe"
         }
       }
+    },
+    "PI": {
+      "DEFAULT": {
+        "PI": {
+          "model": "amazon-bedrock/us.anthropic.claude-opus-5-5",
+          "models": [
+            {
+              "id": "amazon-bedrock/us.anthropic.claude-opus-5-5",
+              "name": "Opus 5.5"
+            },
+            {
+              "id": "amazon-bedrock/us.anthropic.claude-sonnet-5-5",
+              "name": "Sonnet 5.5"
+            },
+            {
+              "id": "amazon-bedrock/us.anthropic.claude-haiku-5-5",
+              "name": "Haiku 5.5"
+            }
+          ]
+        }
+      }
     }
   }
 }

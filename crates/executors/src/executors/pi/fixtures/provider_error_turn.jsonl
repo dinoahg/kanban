@@ -1,0 +1,8 @@
+{"type":"response","command":"prompt","success":true,"data":{"disposition":"started"}}
+{"type":"agent_start"}
+{"type":"message_start","message":{"role":"user","content":[{"type":"text","text":"hi"}],"timestamp":1797221202803}}
+{"type":"message_end","message":{"role":"user","content":[{"type":"text","text":"hi"}],"timestamp":1797221202803}}
+{"type":"message_start","message":{"role":"assistant","content":[],"api":"bedrock-converse-stream","provider":"amazon-bedrock","model":"us.anthropic.claude-nonexistent-9","usage":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"totalTokens":0,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}},"stopReason":"error","timestamp":1797221202843,"errorMessage":"Validation error: The provided model identifier is invalid.","durationMs":1214,"thinkingLevel":"medium"}}
+{"type":"message_end","message":{"role":"assistant","content":[],"api":"bedrock-converse-stream","provider":"amazon-bedrock","model":"us.anthropic.claude-nonexistent-9","usage":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"totalTokens":0,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}},"stopReason":"error","timestamp":1797221202843,"errorMessage":"Validation error: The provided model identifier is invalid.","durationMs":1214,"thinkingLevel":"medium"}}
+{"type":"agent_end","messages":[],"willRetry":false}
+{"type":"agent_settled","aborted":false}

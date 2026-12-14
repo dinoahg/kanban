@@ -1,0 +1,6 @@
+{"type":"extension_ui_request","id":"f4b8be2e-8685-4c2d-8d32-81a52134729e","method":"notify","message":"Plannotator: your Node v26.7.0 is missing the October 2026 TLS fixes (a compromised certificate authority); update to 22.23.4, 24.22.1 or 26.12.1 or later.","notifyType":"warning"}
+{"type":"extension_ui_request","id":"73149599-62d4-4315-90e6-b190e8f3c448","method":"notify","message":"Skill loader ready. Use /load-skills <path> to load skills from any location.","notifyType":"info"}
+{"type":"extension_ui_request","id":"6c299a9e-dbf4-4e28-b576-59f580620e25","method":"select","title":"Pick one","options":["Alpha","Beta"],"timeout":60000}
+{"type":"extension_ui_request","id":"aebbabea-7900-4d19-b00c-c048f0ff6388","method":"confirm","title":"Sure?","message":"Really sure about Beta","timeout":60000}
+{"type":"extension_ui_request","id":"ac997fd4-968f-4ce0-be97-73320840dc1e","method":"input","title":"Your name","placeholder":"type here"}
+{"type":"extension_ui_request","id":"73e82832-6322-4a66-abe9-1dc98f39ed43","method":"notify","message":"got {\"choice\":\"Beta\",\"ok\":true,\"text\":\"Bob\"}","notifyType":"info"}
