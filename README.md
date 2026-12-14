@@ -98,10 +98,26 @@ from source.
 ```bash
 git clone https://github.com/dinoahg/kanban.git
 cd kanban
-pnpm i
-pnpm run build
+pnpm i                                   # install dependencies
+pnpm --filter @vibe/local-web run build  # build the web UI (embedded into the server binary)
 cargo build --release --bin server --bin vibe-kanban-mcp
-./target/release/server
+./target/release/server                  # auto-assigns a free port
+```
+
+To pin the port, set `PORT` (optional):
+
+```bash
+PORT=8080 ./target/release/server
+```
+
+Build the web UI before the server: the server embeds
+`packages/local-web/dist` at compile time. You only need to rebuild
+(both steps) after code changes.
+
+To stop it, run:
+
+```bash
+pkill -f target/release/server
 ```
 
 ## Tools
