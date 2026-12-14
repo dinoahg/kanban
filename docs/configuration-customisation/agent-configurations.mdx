@@ -180,6 +180,24 @@ The profiles configuration uses a JSON structure with an `executors` object cont
 
   [View full documentation →](https://docs.factory.ai/factory-cli/getting-started/overview)
 </Tab>
+
+<Tab title="PI">
+  <ParamField path="model" type="string">
+  Model passed to `pi --model`, e.g. `"amazon-bedrock/us.anthropic.claude-opus-5-5"`
+  </ParamField>
+
+  <ParamField path="reasoning" type="string">
+  Thinking level: `"off"`, `"minimal"`, `"low"`, `"medium"`, `"high"`, `"xhigh"`, or `"max"`
+  </ParamField>
+
+  <ParamField path="models" type="{ id: string, name: string }[]">
+  Models offered in the model picker. To add a model, click **Add Item** under **Models** in **Settings → Agents → Pi**, or append `{ "id": "provider/model-id", "name": "Label" }` to `models` in `profiles.json`. No rebuild needed. See [Pi](/agents/pi#adding-a-model).
+  </ParamField>
+
+  <ParamField path="approve_project_resources" type="boolean">
+  Pass `--approve` so Pi loads project-local extensions, skills and prompts (default `true`)
+  </ParamField>
+</Tab>
 </Tabs>
 
 ### Universal Options

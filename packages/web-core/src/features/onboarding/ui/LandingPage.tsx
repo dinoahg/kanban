@@ -89,6 +89,7 @@ const AGENT_PRIORITY: BaseCodingAgent[] = [
   BaseCodingAgent.CODEX,
   BaseCodingAgent.OPENCODE,
   BaseCodingAgent.GEMINI,
+  BaseCodingAgent.PI,
 ];
 
 const DiscordIcon: Icon = forwardRef<SVGSVGElement, IconProps>(

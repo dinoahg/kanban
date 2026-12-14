@@ -1,0 +1,97 @@
+---
+title: "Pi"
+description: "Set up the Pi coding agent"
+---
+
+<Steps>
+<Step title="Install Pi">
+  ```bash
+  npm install -g @earendil-works/pi-coding-agent
+  ```
+
+  Vibe Kanban runs `pi --mode rpc` in each workspace, so `pi` must be on your `PATH`.
+</Step>
+
+<Step title="Authenticate">
+  Vibe Kanban passes no credentials to Pi. Authenticate Pi the way you normally do:
+
+  - run `pi` and use `/login`, or
+  - set the provider's environment variables (for example an AWS profile for Amazon Bedrock).
+
+  Pi reads its own configuration from `~/.pi/agent`, including extensions, skills and prompt templates.
+</Step>
+
+<Step title="Start Vibe Kanban">
+  ```bash
+  ./server
+  ```
+
+  You can now select Pi when creating task attempts.
+</Step>
+</Steps>
+
+## Configuration Options
+
+- **Model**: Model passed to `pi --model`, for example `amazon-bedrock/us.anthropic.claude-opus-5-5`. Leave empty to use Pi's own default.
+- **Reasoning**: Thinking level passed to `pi --thinking`: `off`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`. Leave empty to use Pi's own default.
+- **Models**: The models offered in the model picker (see below).
+- **Trust project resources** (`approve_project_resources`, default on): Passes `--approve` so Pi loads project-local extensions, skills and prompts. Turn it off to pass `--no-approve`.
+- **Append Prompt**, **Base Command Override**, **Additional Parameters**, **Environment Variables**: the same universal options as the other agents.
+
+## Choosing a model and reasoning level
+
+The model picker lists exactly the models configured in **Models**. Every model offers the reasoning levels **Default**, **Off**, **Minimal**, **Low**, **Medium**, **High**, **Extra High** and **Max**. **Default** is selected initially and passes no `--thinking` flag, so Pi uses its own default for that model.
+
+## Adding a model
+
+No rebuild is needed.
+
+1. Open **Settings → Agents** and choose **Pi**.
+2. Under **Models**, click **Add Item** and fill in:
+   - **Model ID**: the value Pi accepts for `--model`, usually `provider/model-id`. Run `pi --list-models` to see what is available.
+   - **Name**: the label shown in the model picker.
+3. Save.
+
+Or edit `profiles.json` directly:
+
+```json profiles.json
+{
+  "executors": {
+    "PI": {
+      "DEFAULT": {
+        "PI": {
+          "model": "openai/gpt-5",
+          "models": [
+            { "id": "openai/gpt-5", "name": "GPT-5" },
+            { "id": "amazon-bedrock/us.anthropic.claude-sonnet-5-5", "name": "Sonnet 5.5" }
+          ]
+        }
+      }
+    }
+  }
+}
+```
+
+Setting `models` replaces the built-in list, so include every model you want to see.
+
+## Slash commands
+
+Type `/` in the chat box to list the commands Pi reports for the workspace: skills (`/skill:<name>`), prompt templates and extension commands. They are sent to Pi, which expands them.
+
+Vibe Kanban also handles these itself, without starting an agent turn:
+
+- `/compact [instructions]`: compact the session context
+- `/session`: show session statistics
+- `/name <name>`: name the session
+- `/export [path]`: export the session as HTML
+
+TUI-only commands such as `/new`, `/model`, `/fork` and `/reload` are not available.
+
+## Questions from extensions
+
+When a Pi extension asks for input (select, confirm, text input or editor), the question appears above the chat box. Pick an option, or type your answer in the chat box and press Enter for free-text questions. Unanswered questions are cancelled when the extension's timeout expires.
+
+## Limitations
+
+- Pi has no per-tool approvals, so the permission selector is hidden.
+- Forking a session from an earlier message (`reset_to_message_id`) is not supported; follow-ups continue the same Pi session.

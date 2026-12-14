@@ -29,6 +29,8 @@ function toPrettyCase(value: string): string {
     .join(' ');
 }
 
+const DEFAULT_REASONING_OPTION_ID = 'default';
+
 function getReasoningLabel(
   options: ModelReasoningOption[],
   selectedId: string | null
@@ -61,6 +63,11 @@ function ReasoningDropdown({
   const selectedLabel =
     getReasoningLabel(options, selectedId) ?? t('modelSelector.default');
   const isDefaultSelected = selectedId === null;
+  // An executor may supply its own "default" option (e.g. Pi); then the
+  // built-in entry would be a duplicate.
+  const hasExplicitDefaultOption = options.some(
+    (option) => option.id === DEFAULT_REASONING_OPTION_ID
+  );
 
   return (
     <DropdownMenu>
@@ -84,12 +91,14 @@ function ReasoningDropdown({
         data-model-selector-dropdown
         className="min-w-[160px]"
       >
-        <DropdownMenuItem
-          icon={isDefaultSelected ? CheckIcon : undefined}
-          onClick={() => onSelect(null)}
-        >
-          {t('modelSelector.default')}
-        </DropdownMenuItem>
+        {!hasExplicitDefaultOption && (
+          <DropdownMenuItem
+            icon={isDefaultSelected ? CheckIcon : undefined}
+            onClick={() => onSelect(null)}
+          >
+            {t('modelSelector.default')}
+          </DropdownMenuItem>
+        )}
         {options.map((option) => (
           <DropdownMenuItem
             key={option.id}

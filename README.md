@@ -34,7 +34,7 @@ hosted service has shut down, you're in the right place.
   against a local SQLite database
 - **10+ coding agents** configurable from the UI: Claude Code, Codex,
   Gemini CLI, GitHub Copilot, Amp, Cursor, OpenCode, Droid, CCR,
-  Qwen Code
+  Qwen Code, Pi
 - **Pull request creation** with AI-generated descriptions
 - **MCP server** for programmatic access (`vibe-kanban-mcp --mode global`)
 

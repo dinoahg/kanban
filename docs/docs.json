@@ -41,6 +41,7 @@
               "agents/cursor-cli",
               "agents/opencode",
               "agents/droid",
+              "agents/pi",
               "agents/ccr",
               "agents/qwen-code"
             ]
